@@ -538,8 +538,14 @@ class Sam3MultiplexBase(Sam3VideoBase):
             assert pos_pred_mask.shape[0] == 1
             pos_pred_mask = pos_pred_mask.squeeze(0)
             det_out = {k: det_out[k][0] for k in det_out}
-            # Move detections we'll actually keep at the top for future logic
-            pos_pred_mask_idx = pos_pred_mask.argsort(descending=True)
+            # Move detections we'll actually keep at the top for future logic.
+            # PyTorch 2.5 CUDA cannot argsort bool tensors.
+            pos_pred_mask_sort_key = (
+                pos_pred_mask.to(torch.uint8)
+                if pos_pred_mask.dtype == torch.bool
+                else pos_pred_mask
+            )
+            pos_pred_mask_idx = pos_pred_mask_sort_key.argsort(descending=True)
             pos_pred_mask = torch.index_select(
                 pos_pred_mask, dim=0, index=pos_pred_mask_idx
             )

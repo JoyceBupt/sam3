@@ -27,6 +27,7 @@ from .model_misc import (
     get_clones,
     inverse_sigmoid,
     MLP,
+    USE_FLASH_ATTN,
 )
 
 
@@ -1011,7 +1012,8 @@ def functional_attention(
         assert dropout == 0.0
         out = flash_attn_func(q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2))
     else:
-        with sdpa_kernel(SDPBackend.FLASH_ATTENTION):
+        backend = SDPBackend.FLASH_ATTENTION if USE_FLASH_ATTN else SDPBackend.MATH
+        with sdpa_kernel(backend):
             out = torchF.scaled_dot_product_attention(q, k, v, dropout_p=dropout)
         out = out.transpose(1, 2)  #  B * n * n_heads * (cv // num_heads)
 
